@@ -12,6 +12,7 @@ import android.view.KeyEvent
 import android.view.WindowManager
 import android.view.animation.LinearInterpolator
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
@@ -21,16 +22,28 @@ import kotlin.random.Random
 
 class LockActivity : AppCompatActivity() {
 
+    private lateinit var logo: ImageView
+    private lateinit var logoBg: ImageView
     private lateinit var watermark: TextView
     private lateinit var subWatermark: TextView
     private lateinit var warningText: TextView
     private lateinit var statusText: TextView
     private lateinit var pinDots: TextView
+    private lateinit var countdown: TextView
+    private lateinit var countdownNote: TextView
     private lateinit var strobe: ValueAnimator
     private lateinit var glitch: ValueAnimator
 
     private var entered = ""
     private val pinLength = 3
+
+    private val taunts = listOf(
+        "SALAH TOLOL😹",
+        "BEGO BANGET WKWK😹",
+        "MINGGIR NOOB😹",
+        "PIN AJA SALAH, PAYAH😹",
+        "GAUSAH COBA COBA, TOLOL😹"
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,16 +66,18 @@ class LockActivity : AppCompatActivity() {
         hideSystemBars()
         vibrateLong()
 
+        logo = findViewById(R.id.logoCenter)
+        logoBg = findViewById(R.id.logoBg)
         watermark = findViewById(R.id.watermarkCenter)
         subWatermark = findViewById(R.id.watermarkSub)
         warningText = findViewById(R.id.warningText)
         statusText = findViewById(R.id.status)
         pinDots = findViewById(R.id.pinDots)
+        countdown = findViewById(R.id.countdown)
+        countdownNote = findViewById(R.id.countdownNote)
 
-        watermark.text = "LOCKED BY RANNZCRASHED"
-        subWatermark.text = "TEBUS TOLOL KALO MAU DI BUKA"
-        warningText.text = "HP INI DIBEKUKAN. SEMUA AKTIVITAS DIPANTAU. JANGAN COBA KELUAR."
         refreshDots()
+        startCountdown()
 
         strobe = ValueAnimator.ofFloat(0.05f, 1.0f).apply {
             duration = 120
@@ -73,6 +88,8 @@ class LockActivity : AppCompatActivity() {
                 val v = anim.animatedValue as Float
                 watermark.alpha = v
                 subWatermark.alpha = v * 0.9f
+                logo.alpha = 0.35f + v * 0.65f
+                logoBg.alpha = 0.08f + v * 0.10f
                 watermark.setShadowLayer(32f * v, 0f, 0f, Color.parseColor("#FF0000"))
             }
             start()
@@ -82,8 +99,12 @@ class LockActivity : AppCompatActivity() {
             duration = 80
             repeatCount = ValueAnimator.INFINITE
             addUpdateListener {
-                watermark.translationX = Random.nextInt(-4, 5).toFloat()
-                watermark.translationY = Random.nextInt(-3, 4).toFloat()
+                val dx = Random.nextInt(-4, 5).toFloat()
+                val dy = Random.nextInt(-3, 4).toFloat()
+                watermark.translationX = dx
+                watermark.translationY = dy
+                logo.translationX = dx * 0.6f
+                logo.translationY = dy * 0.6f
                 val shade = if (Random.nextBoolean()) "#FF0000" else "#FF1A1A"
                 watermark.setTextColor(Color.parseColor(shade))
             }
@@ -106,6 +127,27 @@ class LockActivity : AppCompatActivity() {
         }
     }
 
+    private fun startCountdown() {
+        var remaining = 600
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        val runnable = object : Runnable {
+            override fun run() {
+                val m = remaining / 60
+                val s = remaining % 60
+                countdown.text = "%02d:%02d".format(m, s)
+                if (remaining > 0) {
+                    remaining--
+                    handler.postDelayed(this, 1000)
+                } else {
+                    countdownNote.text = "WAKTU HABIS. HP DIKUNCI PERMANEN."
+                    remaining = 599
+                    handler.postDelayed(this, 1000)
+                }
+            }
+        }
+        handler.post(runnable)
+    }
+
     private fun press(digit: String) {
         if (entered.length >= pinLength) return
         entered += digit
@@ -118,7 +160,7 @@ class LockActivity : AppCompatActivity() {
                 finishAffinity()
                 System.exit(0)
             } else {
-                statusText.text = "SALAH TOLOL😹"
+                statusText.text = taunts[Random.nextInt(taunts.size)]
                 statusText.setTextColor(Color.parseColor("#FF0000"))
                 vibrateLong()
                 entered = ""
@@ -145,7 +187,7 @@ class LockActivity : AppCompatActivity() {
     private fun vibrateLong() {
         try {
             val vib = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-            val pattern = longArrayOf(0, 300, 100, 300, 100, 500)
+            val pattern = longArrayOf(0, 350, 90, 350, 90, 600)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 vib.vibrate(VibrationEffect.createWaveform(pattern, -1))
             } else {
